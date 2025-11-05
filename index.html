@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drone Dashboard</title>
+    <style>
+        /* --- Global Styles --- */
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --light-color: #f8f9fa;
+            --dark-color: #343a40;
+            --white-color: #ffffff;
+            --border-radius: 8px;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            background-color: var(--light-color);
+            color: var(--dark-color);
+            line-height: 1.6;
+        }
+
+        /* --- Layout --- */
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background-color: var(--white-color);
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+            box-shadow: var(--shadow);
+            border-radius: var(--border-radius);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+            color: var(--primary-color);
+        }
+
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        nav button {
+            padding: 12px 20px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: var(--border-radius);
+            background-color: var(--white-color);
+            color: var(--primary-color);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid var(--primary-color);
+        }
+
+        nav button.active,
+        nav button:hover {
+            background-color: var(--primary-color);
+            color: var(--white-color);
+        }
+
+        nav button:disabled {
+            background-color: #e9ecef;
+            color: var(--secondary-color);
+            border-color: #ced4da;
+            cursor: not-allowed;
+        }
+
+        main section {
+            background-color: var(--white-color);
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* --- Components --- */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input[type="number"],
+        input[type="text"] {
+            flex-grow: 1;
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #ced4da;
+            border-radius: var(--border-radius);
+        }
+
+        button.btn {
+            padding: 12px 20px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        button.btn-primary {
+            background-color: var(--primary-color);
+            color: var(--white-color);
+        }
+
+        button.btn-primary:hover {
+            background-color: #0056b3;
+        }
+
+        button.btn-success {
+            background-color: var(--success-color);
+            color: var(--white-color);
+        }
+
+        button.btn-success:hover {
+            background-color: #218838;
+        }
+
+        /* --- Page 1: Config --- */
+        #config-details {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #fdfdfd;
+            border: 1px solid #e0e0e0;
+            border-radius: var(--border-radius);
+        }
+
+        #config-details p {
+            margin: 10px 0;
+            font-size: 18px;
+        }
+
+        #config-details p strong {
+            display: inline-block;
+            width: 120px;
+            color: var(--secondary-color);
+        }
+
+        /* --- Page 2: Form --- */
+        #log-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        #log-form label {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        /* --- Page 3: Logs --- */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        thead {
+            background-color: var(--light-color);
+        }
+
+        th, td {
+            padding: 12px 15px;
+            border: 1px solid #dee2e6;
+            text-align: left;
+        }
+
+        th {
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: var(--light-color);
+        }
+
+        #pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        #pagination button {
+            background-color: var(--secondary-color);
+            color: var(--white-color);
+        }
+        
+        #pagination button:disabled {
+            background-color: #e9ecef;
+            cursor: not-allowed;
+        }
+
+        #pagination span {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        /* --- Utilities --- */
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .alert {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+        }
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .alert-danger {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Drone Dashboard</h1>
+    </header>
+
+    <div class="container">
+        <nav>
+            <button id="nav-config" class="active">1. View Config</button>
+            <button id="nav-form" disabled>2. Log Form</button>
+            <button id="nav-logs" disabled>3. View Logs</button>
+        </nav>
+
+        <main>
+            <section id="config-view">
+                <h2>1. View Config</h2>
+                <p>โปรดป้อน Drone ID เพื่อดึงข้อมูล Config</p>
+                <div class="input-group">
+                    <input type="number" id="drone-id-input" placeholder="Enter Drone ID..." />
+                    <button id="fetch-config-btn" class="btn btn-primary">Fetch Data</button>
+                </div>
+                <div id="config-loader" class="loading-spinner hidden"></div>
+                <div id="config-error" class="alert alert-danger hidden"></div>
+                <div id="config-details" class="hidden">
+                    <h3>Config Details</h3>
+                    <p><strong>Drone ID:</strong> <span id="config-id"></span></p>
+                    <p><strong>Drone Name:</strong> <span id="config-name"></span></p>
+                    <p><strong>Light:</strong> <span id="config-light"></span></p>
+                    <p><strong>Country:</strong> <span id="config-country"></span></p>
+                </div>
+            </section>
+
+            <section id="form-view" class="hidden">
+                <h2>2. Temperature Log Form</h2>
+                <div id="form-alert" class="hidden"></div>
+                <form id="log-form">
+                    <label for="celsius-input">Temperature (Celsius):</label>
+                    <input type="number" id="celsius-input" step="0.1" required placeholder="e.g., 25.5" />
+                    <button type="submit" class="btn btn-success">Submit Data</button>
+                </form>
+            </section>
+
+            <section id="logs-view" class="hidden">
+                <h2>3. View Logs</h2>
+                <div id="logs-loader" class="loading-spinner hidden"></div>
+                <div id="logs-error" class="alert alert-danger hidden"></div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Created</th>
+                            <th>Country</th>
+                            <th>Drone ID</th>
+                            <th>Drone Name</th>
+                            <th>Celsius</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logs-table-body">
+                        </tbody>
+                </table>
+                <div id="pagination">
+                    <button id="prev-page" class="btn">Previous</button>
+                    <span id="page-info">Page 1</span>
+                    <button id="next-page" class="btn">Next</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // --- Global State ---
+        let currentConfig = null;
+        let currentDroneId = null;
+        let currentPage = 1;
+        const perPage = 12;
+
+        // --- DOM Elements ---
+        const views = {
+            config: document.getElementById('config-view'),
+            form: document.getElementById('form-view'),
+            logs: document.getElementById('logs-view')
+        };
+        const navButtons = {
+            config: document.getElementById('nav-config'),
+            form: document.getElementById('nav-form'),
+            logs: document.getElementById('nav-logs')
+        };
+        
+        // Page 1
+        const droneIdInput = document.getElementById('drone-id-input');
+        const fetchConfigBtn = document.getElementById('fetch-config-btn');
+        const configLoader = document.getElementById('config-loader');
+        const configError = document.getElementById('config-error');
+        const configDetails = document.getElementById('config-details');
+        const configSpans = {
+            id: document.getElementById('config-id'),
+            name: document.getElementById('config-name'),
+            light: document.getElementById('config-light'),
+            country: document.getElementById('config-country')
+        };
+
+        // Page 2
+        const logForm = document.getElementById('log-form');
+        const celsiusInput = document.getElementById('celsius-input');
+        const formAlert = document.getElementById('form-alert');
+
+        // Page 3
+        const logsLoader = document.getElementById('logs-loader');
+        const logsError = document.getElementById('logs-error');
+        const logsTableBody = document.getElementById('logs-table-body');
+        const pagination = document.getElementById('pagination');
+        const prevPageBtn = document.getElementById('prev-page');
+        const nextPageBtn = document.getElementById('next-page');
+        const pageInfo = document.getElementById('page-info');
+
+        // --- API Base URL ---
+        const API_URL = 'http://localhost:3001';
+
+        // --- Navigation ---
+        function showView(viewName) {
+            // Hide all views
+            Object.values(views).forEach(view => view.classList.add('hidden'));
+            // Deactivate all nav buttons
+            Object.values(navButtons).forEach(btn => btn.classList.remove('active'));
+
+            // Show the target view
+            views[viewName].classList.remove('hidden');
+            // Activate the target nav button
+            navButtons[viewName].classList.add('active');
+
+            // If switching to logs view, fetch logs
+            if (viewName === 'logs') {
+                fetchLogs(1); // Reset to page 1 when viewing
+            }
+        }
+
+        function enableNavigation() {
+            navButtons.form.disabled = false;
+            navButtons.logs.disabled = false;
+        }
+
+        // --- Helper: Show Alert ---
+        function showAlert(element, message, type = 'danger') {
+            element.innerHTML = message;
+            element.className = `alert alert-${type}`; // Reset classes
+            element.classList.remove('hidden');
+        }
+        
+        function hideAlert(element) {
+            element.classList.add('hidden');
+        }
+
+
+        // --- Page 1: Config Logic ---
+        async function handleFetchConfig() {
+            const id = droneIdInput.value;
+            if (!id) {
+                showAlert(configError, 'Please enter a Drone ID.');
+                return;
+            }
+
+            // Reset UI
+            configLoader.classList.remove('hidden');
+            configDetails.classList.add('hidden');
+            hideAlert(configError);
+
+            try {
+                const response = await fetch(`${API_URL}/configs/${id}`);
+                if (!response.ok) {
+                    throw new Error('Drone not found or server error.');
+                }
+                const data = await response.json();
+
+                // Store config
+                currentConfig = data;
+                currentDroneId = data.drone_id;
+
+                // Render config
+                configSpans.id.textContent = data.drone_id;
+                configSpans.name.textContent = data.drone_name;
+                configSpans.light.textContent = data.light;
+                configSpans.country.textContent = data.country;
+                
+                configDetails.classList.remove('hidden');
+                enableNavigation(); // Enable other pages
+
+            } catch (error) {
+                console.error('Error fetching config:', error);
+                showAlert(configError, `Error: ${error.message}`);
+                currentConfig = null; // Reset config
+                currentDroneId = null;
+                navButtons.form.disabled = true; // Disable other pages
+                navButtons.logs.disabled = true;
+            } finally {
+                configLoader.classList.add('hidden');
+            }
+        }
+
+        // --- Page 2: Form Logic ---
+        async function handleSubmitLog(event) {
+            event.preventDefault();
+            const celsius = celsiusInput.value;
+
+            if (celsius === '') {
+                showAlert(formAlert, 'Please enter a temperature.');
+                return;
+            }
+
+            if (!currentConfig) {
+                 showAlert(formAlert, 'No drone config loaded. Please fetch config first.');
+                 return;
+            }
+
+            const logData = {
+                drone_id: currentConfig.drone_id,
+                drone_name: currentConfig.drone_name,
+                country: currentConfig.country,
+                celsius: Number(celsius)
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/logs`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(logData)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || 'Failed to submit log.');
+                }
+
+                await response.json(); // Get result from server
+                showAlert(formAlert, 'Log submitted successfully!', 'success');
+                celsiusInput.value = ''; // Clear input
+
+                // Hide alert after 3 seconds
+                setTimeout(() => hideAlert(formAlert), 3000);
+
+            } catch (error) {
+                console.error('Error submitting log:', error);
+                showAlert(formAlert, `Error: ${error.message}`);
+            }
+        }
+
+        // --- Page 3: Logs Logic ---
+        async function fetchLogs(page) {
+            if (!currentDroneId) {
+                showAlert(logsError, 'Please fetch drone config first.');
+                return;
+            }
+
+            currentPage = page;
+            logsLoader.classList.remove('hidden');
+            logsTableBody.innerHTML = ''; // Clear table
+            hideAlert(logsError);
+            pagination.classList.add('hidden');
+
+            try {
+                const response = await fetch(`${API_URL}/logs/${currentDroneId}?page=${page}&perPage=${perPage}`);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch logs.');
+                }
+                const logs = await response.json();
+
+                if (logs.length === 0 && page === 1) {
+                    logsTableBody.innerHTML = '<tr><td colspan="5">No logs found for this drone.</td></tr>';
+                } else {
+                    renderLogs(logs);
+                }
+                
+                updatePagination(logs.length);
+                pagination.classList.remove('hidden');
+
+            } catch (error) {
+                console.error('Error fetching logs:', error);
+                showAlert(logsError, `Error: ${error.message}`);
+            } finally {
+                logsLoader.classList.add('hidden');
+            }
+        }
+
+        function renderLogs(logs) {
+            logsTableBody.innerHTML = ''; // Clear previous logs
+            logs.forEach(log => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${new Date(log.created).toLocaleString()}</td>
+                    <td>${log.country}</td>
+                    <td>${log.drone_id}</td>
+                    <td>${log.drone_name}</td>
+                    <td>${log.celsius} °C</td>
+                `;
+                logsTableBody.appendChild(tr);
+            });
+        }
+
+        function updatePagination(itemCount) {
+            pageInfo.textContent = `Page ${currentPage}`;
+            prevPageBtn.disabled = (currentPage === 1);
+            nextPageBtn.disabled = (itemCount < perPage); // If fewer items returned, it's the last page
+        }
+
+        // --- Event Listeners ---
+        window.addEventListener('DOMContentLoaded', () => {
+            // Setup navigation
+            navButtons.config.addEventListener('click', () => showView('config'));
+            navButtons.form.addEventListener('click', () => showView('form'));
+            navButtons.logs.addEventListener('click', () => showView('logs'));
+
+            // Setup page-specific listeners
+            fetchConfigBtn.addEventListener('click', handleFetchConfig);
+            logForm.addEventListener('submit', handleSubmitLog);
+
+            // Setup pagination
+            prevPageBtn.addEventListener('click', () => fetchLogs(currentPage - 1));
+            nextPageBtn.addEventListener('click', () => fetchLogs(currentPage + 1));
+
+            // Initial state
+            showView('config');
+        });
+    </script>
+
+</body>
+</html>
